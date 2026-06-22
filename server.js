@@ -204,6 +204,14 @@ function runWorker() {
   let feedJson = JSON.stringify({ now: Date.now(), lifespan: LIFESPAN_MS, online: 0, stories: [] });
   let feedGzip = zlib.gzipSync(feedJson);
 
+  // Cache headers so a CDN (e.g. Cloudflare) can absorb read traffic instead of the
+  // origin. The page is static; the feed changes at most once/second, so a 2s shared
+  // (s-maxage) TTL lets the edge serve thousands of readers while staying ~live.
+  // Vary on Accept-Encoding so a cache never hands a gzip body to a client that
+  // can't decode it. (POSTs/errors/probes keep the default no-store from send().)
+  const PAGE_CACHE = { 'Cache-Control': 'public, max-age=300', 'Vary': 'Accept-Encoding' };
+  const FEED_CACHE = { 'Cache-Control': 'public, max-age=1, s-maxage=2', 'Vary': 'Accept-Encoding' };
+
   const getHits = new Map();       // per-worker IP flood guard (approximate under round-robin)
   const seenIps = new Map();       // ip -> lastSeen, reported to primary for the online count
   const pending = new Map();       // reqId -> res, awaiting the primary's post-result
@@ -314,14 +322,14 @@ function runWorker() {
 
     if (req.method === 'GET' && url.pathname === '/') {
       counters.gets++;
-      if (gzip) return send(res, 200, 'text/html; charset=utf-8', pageGzip, { 'Content-Encoding': 'gzip' });
-      return send(res, 200, 'text/html; charset=utf-8', PAGE);
+      if (gzip) return send(res, 200, 'text/html; charset=utf-8', pageGzip, Object.assign({ 'Content-Encoding': 'gzip' }, PAGE_CACHE));
+      return send(res, 200, 'text/html; charset=utf-8', PAGE, PAGE_CACHE);
     }
 
     if (req.method === 'GET' && url.pathname === '/api/stories') {
       counters.gets++;
-      if (gzip) return send(res, 200, 'application/json', feedGzip, { 'Content-Encoding': 'gzip' });
-      return send(res, 200, 'application/json', feedJson);
+      if (gzip) return send(res, 200, 'application/json', feedGzip, Object.assign({ 'Content-Encoding': 'gzip' }, FEED_CACHE));
+      return send(res, 200, 'application/json', feedJson, FEED_CACHE);
     }
 
     if (req.method === 'POST' && url.pathname === '/api/stories') {
