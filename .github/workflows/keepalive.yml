@@ -1,0 +1,32 @@
+name: keep-alive
+
+# Pings the Render free service so it never hits the ~15-min idle spin-down.
+# Runs on GitHub's infrastructure (free) — nothing needs to stay on locally.
+#
+# Notes / caveats:
+#   - Free web services on Render stay up on traffic; one always-on service fits
+#     within the monthly free instance-hours.
+#   - GitHub disables scheduled workflows after ~60 days with no repo commits;
+#     any push (or a manual run) resets that. Scheduled runs can also be delayed
+#     a few minutes under load, hence the 10-min interval (< the 15-min limit).
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"   # every 10 minutes
+  workflow_dispatch:          # lets you run it manually from the Actions tab
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping /healthz (with retries to cover cold start)
+        run: |
+          url="https://rvcrypt.onrender.com/healthz"
+          for i in 1 2 3; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 70 "$url") || code=000
+            echo "attempt $i -> HTTP $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 20
+          done
+          echo "service did not return 200 this run (will retry next schedule)"
+          exit 0   # never fail the workflow — avoids noisy failure emails
