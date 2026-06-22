@@ -76,6 +76,19 @@ pm2 save && pm2 startup     # survive reboots
 PM2 runs the app in **fork** mode (the app clusters itself; PM2 just keeps the
 primary alive). Put TLS in front separately (nginx/Caddy) if you expose it.
 
+## Deploy on Render (free, no card)
+
+Builds from the `Dockerfile` and serves over HTTPS at `https://<name>.onrender.com`.
+
+1. Push this repo to GitHub (or GitLab).
+2. Render Dashboard → **New + → Blueprint** → connect the repo. It reads
+   [`render.yaml`](render.yaml) and creates the service.
+   (Or **New + → Web Service**, pick the repo, choose the Docker runtime.)
+
+Free-tier caveats: ~0.1 CPU / 512 MB (so `WORKERS=1`, set in the blueprint), and
+the service **sleeps after ~15 min idle** then cold-starts — not true 24/7, and a
+restart clears stories (they expire in 13 min regardless).
+
 ## Anonymous deployment (Tor hidden service)
 
 For running the site without tying it to your identity. Reachable only as a

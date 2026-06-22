@@ -4,7 +4,8 @@ FROM node:22-alpine
 WORKDIR /app
 COPY server.js ./
 
-ENV PORT=6613
+# Port is controlled by the PORT env var at runtime (docker-compose sets 6613;
+# platforms like Render inject their own). The app reads process.env.PORT.
 EXPOSE 6613
 
 # Run as the built-in non-root user.

@@ -1,0 +1,22 @@
+# Render Blueprint for RVCrypt.
+#
+# Deploy: Render Dashboard -> New + -> Blueprint -> connect the repo containing
+# this file. Render builds the Dockerfile and gives you https://<name>.onrender.com.
+#
+# Free-tier notes:
+#   - ~0.1 CPU / 512 MB, so WORKERS=1 (the Node cluster would OOM with more).
+#   - Free web services spin down after ~15 min idle and cold-start on the next
+#     request (stories reset — fine, they expire in 13 min anyway).
+services:
+  - type: web
+    name: rvcrypt
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: WORKERS
+        value: "1"        # one worker fits the free 512 MB box
+      - key: TRUST_PROXY
+        value: "1"        # Render terminates TLS and proxies; trust its forwarded IP
