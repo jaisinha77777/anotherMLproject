@@ -1,0 +1,19 @@
+# Host-based Tor hidden service for RVCrypt — an alternative to docker-compose.tor.yml
+# for running directly on a Linux box (no Docker). Same anonymity properties.
+#
+# Setup:
+#   1. Install Tor:            sudo apt install tor
+#   2. Append the lines below to /etc/tor/torrc
+#      (or save this file as /etc/tor/torrc.d/rvcrypt.conf if your distro uses torrc.d)
+#   3. Run the app bound to localhost only, e.g.:
+#         HOST=127.0.0.1 PORT=6613 TRUST_PROXY=0 node server.js
+#      (or via systemd / PM2 with the same env)
+#   4. sudo systemctl restart tor
+#   5. Read your address:      sudo cat /var/lib/tor/rvcrypt/hostname
+#
+# Back up /var/lib/tor/rvcrypt/ to keep the same .onion across rebuilds; delete it
+# to rotate to a new address.
+
+HiddenServiceDir /var/lib/tor/rvcrypt/
+HiddenServiceVersion 3
+HiddenServicePort 80 127.0.0.1:6613

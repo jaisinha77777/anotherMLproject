@@ -76,6 +76,39 @@ pm2 save && pm2 startup     # survive reboots
 PM2 runs the app in **fork** mode (the app clusters itself; PM2 just keeps the
 primary alive). Put TLS in front separately (nginx/Caddy) if you expose it.
 
+## Anonymous deployment (Tor hidden service)
+
+For running the site without tying it to your identity. Reachable only as a
+`.onion`, so there's **no domain registrar, no DNS, no public IP, no TLS
+certificate authority, and no Certificate Transparency logs** — and Tor hides the
+host's IP. Free, and works on any always-on Linux box (including a home Pi).
+
+```bash
+docker compose -f docker-compose.tor.yml up -d --build
+# read your address:
+docker compose -f docker-compose.tor.yml exec tor onions
+```
+
+The `tor-keys` volume **is** your `.onion` identity — back it up to keep the same
+address, delete it to rotate. A no-Docker variant (install Tor + a `torrc`
+snippet) is in [`deploy/tor/torrc`](deploy/tor/torrc).
+
+> Behind Tor, every request reaches the app from the local Tor daemon, so all
+> visitors share one source IP and the per-IP rate limits become global. Fine for
+> a small site; the limits can be raised if needed.
+
+### Operator anonymity checklist
+- **Free cloud "always free" tiers (Oracle/GCP) require government ID + a credit
+  card** — that links the server to you even though it's free. For anonymity,
+  prefer Tor (above) or a VPS/domain paid anonymously (e.g. crypto).
+- **Bind to localhost** behind Tor/a proxy: run with `HOST=127.0.0.1` so the app
+  is never reachable directly on the LAN/internet.
+- **Keep `TRUST_PROXY` off** unless a proxy *you* control sits in front.
+- **Use a throwaway identity** for any host signup, email, and (if you must use
+  one) git remote — never your real name/handle.
+- **Don't administer the box from your home connection** in the clear if you want
+  to hide that you run it (manage over Tor/VPN).
+
 ## Known limitations
 
 - **In-memory only** — a restart clears all stories.

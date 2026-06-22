@@ -1,0 +1,46 @@
+# Anonymous deployment over Tor.
+#
+# Reachable ONLY as a .onion hidden service: no domain, no DNS, no public IP,
+# no TLS certificate authority, and no Certificate Transparency logs — i.e. none
+# of the usual breadcrumbs that tie a clearnet site back to its operator. Tor
+# also hides the host's IP. Runs on any always-on Linux box, including a home Pi.
+#
+# Usage:
+#   docker compose -f docker-compose.tor.yml up -d --build
+#   # then read your address (either command works):
+#   docker compose -f docker-compose.tor.yml exec tor onions
+#   docker compose -f docker-compose.tor.yml exec tor cat /var/lib/tor/hidden_service/hostname
+#
+# IMPORTANT: the 'tor-keys' volume IS your .onion identity. Back it up to keep
+# the same address across redeploys; delete it to rotate to a brand-new address.
+#
+# NOTE on rate limits: over Tor every request reaches the app from the local Tor
+# daemon, so all visitors share one source IP. The per-IP limits therefore become
+# global (shared by everyone). Fine for a small site; ask if you want them raised
+# or made env-tunable for an onion deployment.
+
+services:
+  rvcrypt:
+    build: .
+    restart: unless-stopped
+    init: true
+    environment:
+      - PORT=6613
+      - TRUST_PROXY=0          # requests arrive via the local Tor daemon; never trust XFF here
+    expose:
+      - "6613"                 # internal to the compose network only — never published to the host
+
+  tor:
+    image: goldy/tor-hidden-service:latest
+    restart: unless-stopped
+    depends_on:
+      - rvcrypt
+    environment:
+      # map onion virtual port 80 -> rvcrypt:6613  (v3 onion address)
+      RVCRYPT_TOR_SERVICE_HOSTS: '80:rvcrypt:6613'
+      RVCRYPT_TOR_SERVICE_VERSION: '3'
+    volumes:
+      - tor-keys:/var/lib/tor/hidden_service/
+
+volumes:
+  tor-keys:

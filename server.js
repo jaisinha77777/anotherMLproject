@@ -12,6 +12,10 @@ const cluster = require('cluster');
 const os = require('os');
 
 const PORT = process.env.PORT || 6613;
+// Interface to bind. Default = all interfaces. Set HOST=127.0.0.1 to listen on
+// localhost only (recommended behind a Tor hidden service or a local proxy, so
+// the app is never reachable directly on the LAN / public internet).
+const HOST = process.env.HOST || '0.0.0.0';
 const WORKERS = Math.max(1, parseInt(process.env.WORKERS, 10) || os.cpus().length);
 const LIFESPAN_MS = 13 * 60 * 1000; // stories die 13 minutes after publishing
 const MAX_TITLE = 120;
@@ -375,7 +379,7 @@ function runWorker() {
   process.on('SIGTERM', shutdown);
   process.on('SIGINT', shutdown);
 
-  server.listen(PORT, () => {
+  server.listen(PORT, HOST, () => {
     process.send({ type: 'ready' });
     console.log(`worker ${process.pid} listening`);
   });
