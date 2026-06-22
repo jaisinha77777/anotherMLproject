@@ -1,0 +1,23 @@
+# Replace crypt.example.com with your real domain. Caddy will automatically
+# obtain and renew a Let's Encrypt certificate for it — no manual cert steps.
+crypt.example.com {
+	encode gzip zstd
+
+	# Don't let clients forge the forwarded IP: Caddy strips any incoming
+	# X-Forwarded-For and sets it to the real connecting address, which the app
+	# then trusts (TRUST_PROXY=1) as the rightmost entry.
+	reverse_proxy rvcrypt:6613 {
+		header_up X-Forwarded-For {remote_host}
+	}
+
+	# Keep the monitoring endpoint off the public internet (optional).
+	@metrics path /metrics
+	respond @metrics 404
+}
+
+# Local/no-domain testing over plain HTTP on :80 — uncomment to use:
+# :80 {
+# 	reverse_proxy rvcrypt:6613 {
+# 		header_up X-Forwarded-For {remote_host}
+# 	}
+# }

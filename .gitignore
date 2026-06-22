@@ -1,0 +1,19 @@
+# Local tooling / editor state — never commit
+.claude/
+.vscode/
+.idea/
+
+# Node
+node_modules/
+npm-debug.log*
+
+# Secrets / env
+.env
+.env.*
+*.pem
+*.key
+
+# OS cruft
+.DS_Store
+Thumbs.db
+*.log

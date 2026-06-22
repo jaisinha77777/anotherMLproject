@@ -1,0 +1,47 @@
+# Production-ish stack:
+#   caddy  — terminates TLS (automatic HTTPS via Let's Encrypt) and reverse-
+#            proxies to the app. This is what makes the site HTTPS.
+#   rvcrypt — the Node app. `restart: unless-stopped` is the supervisor that
+#            brings the WHOLE thing back if the primary process ever dies.
+#
+# Usage:
+#   1. Point a DNS A record at this host.
+#   2. Put your domain in Caddyfile (replace crypt.example.com).
+#   3. docker compose up -d --build
+#
+# For a quick local run without a domain, see the README (just `node server.js`).
+
+services:
+  rvcrypt:
+    build: .
+    restart: unless-stopped          # <-- supervises the app; auto-restarts on crash/reboot
+    init: true                       # proper PID 1 so SIGTERM drains workers cleanly
+    environment:
+      - PORT=6613
+      - TRUST_PROXY=1                # safe here: only Caddy can reach the app
+      # - WORKERS=4                  # defaults to CPU count; pin it if you like
+    expose:
+      - "6613"                       # internal only — not published to the host
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:6613/healthz"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - rvcrypt
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data            # persists issued certificates
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:
